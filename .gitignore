@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+coverage.xml
+
+# Node
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+
+# App data (never commit media or databases)
+data/
+*.db
+*.db-wal
+*.db-shm
+*.mp4
+*.mkv
+*.webm
+
+# Env & editors
+.env
+.env.*
+!.env.example
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
