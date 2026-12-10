@@ -1,8 +1,12 @@
 # syntax=docker/dockerfile:1
 # Single image: FastAPI serves the API and the built React app (ADR-0008).
+# Base images are pinned by digest (immutable); Dependabot proposes digest updates.
+
+# ---- 0. uv binary (a stage, so Dependabot can track its version) ----------
+FROM ghcr.io/astral-sh/uv:0.13.14@sha256:c27ad011934a5ce853963fef628d402706dac38f6621bf9ccdae416e8fb225e8 AS uv
 
 # ---- 1. Build the frontend ------------------------------------------------
-FROM node:22-alpine AS web
+FROM node:22-alpine@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498 AS web
 WORKDIR /web
 RUN corepack enable
 COPY frontend/package.json frontend/pnpm-lock.yaml ./
@@ -11,8 +15,8 @@ COPY frontend/ ./
 RUN pnpm build
 
 # ---- 2. Install backend dependencies -------------------------------------
-FROM python:3.13-slim AS backend
-COPY --from=ghcr.io/astral-sh/uv:0.7 /uv /bin/uv
+FROM python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7 AS backend
+COPY --from=uv /uv /bin/uv
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never
 WORKDIR /app
 COPY backend/pyproject.toml backend/uv.lock ./
@@ -21,7 +25,7 @@ COPY backend/app ./app
 RUN uv sync --frozen --no-dev --no-editable
 
 # ---- 3. Runtime ----------------------------------------------------------
-FROM python:3.13-slim AS runtime
+FROM python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7 AS runtime
 LABEL org.opencontainers.image.source="https://github.com/SeguraStward/YourVideoHub" \
       org.opencontainers.image.description="Self-hosted, distraction-free video library" \
       org.opencontainers.image.licenses="MIT"
