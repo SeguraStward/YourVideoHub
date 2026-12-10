@@ -1,12 +1,11 @@
 from datetime import datetime
-from typing import Annotated, Literal
+from typing import Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, status
 from pydantic import BaseModel, Field
 
-from app.api.dependencies import get_add_video, get_list_videos
-from app.application.videos import AddVideo, ListVideos
+from app.api.dependencies import UseCasesDep
 from app.domain.video import PlaybackMode, Video
 from app.domain.video_url import Provider
 
@@ -51,12 +50,10 @@ class VideoList(BaseModel):
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)
-def add_video(
-    body: AddVideoRequest, add: Annotated[AddVideo, Depends(get_add_video)]
-) -> VideoResponse:
-    return VideoResponse.from_entity(add(body.url))
+def add_video(body: AddVideoRequest, use_cases: UseCasesDep) -> VideoResponse:
+    return VideoResponse.from_entity(use_cases.add_video(body.url))
 
 
 @router.get("")
-def list_videos(list_all: Annotated[ListVideos, Depends(get_list_videos)]) -> VideoList:
-    return VideoList(items=[VideoResponse.from_entity(v) for v in list_all()])
+def list_videos(use_cases: UseCasesDep) -> VideoList:
+    return VideoList(items=[VideoResponse.from_entity(v) for v in use_cases.list_videos()])

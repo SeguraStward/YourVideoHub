@@ -45,6 +45,12 @@ repos:
         entry: bash -c 'cd backend && uv run mypy "${@#backend/}"' --
         language: system
         files: ^backend/.*\.py$
+      - id: import-linter
+        name: architecture rules (import-linter)
+        entry: bash -c 'cd backend && uv run lint-imports --no-cache'
+        language: system
+        files: ^backend/(app/.*\.py|pyproject\.toml)$
+        pass_filenames: false
       - id: prettier
         name: prettier
         entry: bash -c 'cd frontend && pnpm exec prettier --check .'

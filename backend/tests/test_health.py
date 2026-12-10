@@ -23,7 +23,11 @@ def test_unknown_api_route_returns_problem_details(client: TestClient) -> None:
 def test_health_returns_503_when_database_is_unreachable(client: TestClient) -> None:
     from sqlalchemy import create_engine
 
-    client.app.state.engine = create_engine("sqlite:////nonexistent-dir/yvh.db")  # type: ignore[attr-defined]
+    from app.adapters.fake_metadata import FakeMetadataFetcher
+    from app.container import Container
+
+    broken = create_engine("sqlite:////nonexistent-dir/yvh.db")
+    client.app.state.services = Container(broken, FakeMetadataFetcher())  # type: ignore[attr-defined]
 
     response = client.get("/api/health")
 

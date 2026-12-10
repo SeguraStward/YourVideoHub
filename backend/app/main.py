@@ -11,9 +11,13 @@ from app.adapters.fake_metadata import FakeMetadataFetcher
 from app.adapters.persistence.database import create_db_engine, migrate
 from app.adapters.youtube_oembed import YouTubeOEmbedFetcher
 from app.api import health, videos
+from app.api.dependencies import Services
 from app.api.problems import install_problem_handlers
+from app.api.security import SecurityHeadersMiddleware
 from app.application.ports import MetadataFetcher
 from app.config import Settings
+from app.container import Container
+from app.observability import RequestContextMiddleware, configure_logging
 from app.spa import mount_spa
 
 USER_AGENT = f"YourVideoHub/{__version__} (+https://github.com/SeguraStward/YourVideoHub)"
@@ -23,14 +27,18 @@ def create_app(
     settings: Settings | None = None, metadata_fetcher: MetadataFetcher | None = None
 ) -> FastAPI:
     settings = settings or Settings()
+    configure_logging(settings.log_level)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         engine = create_db_engine(settings.database_path)
         migrate(engine)
-        app.state.engine = engine
         http_client = httpx2.Client(timeout=10, headers={"User-Agent": USER_AGENT})
-        app.state.metadata_fetcher = metadata_fetcher or _default_fetcher(settings, http_client)
+        services: Services = Container(
+            engine=engine,
+            metadata_fetcher=metadata_fetcher or _default_fetcher(settings, http_client),
+        )
+        app.state.services = services
         try:
             yield
         finally:
@@ -46,6 +54,8 @@ def create_app(
         lifespan=lifespan,
     )
     install_problem_handlers(app)
+    app.add_middleware(SecurityHeadersMiddleware)
+    app.add_middleware(RequestContextMiddleware)  # added last = outermost: sees everything
     app.include_router(health.router, prefix="/api")
     app.include_router(videos.router, prefix="/api")
     if settings.static_dir is not None:
