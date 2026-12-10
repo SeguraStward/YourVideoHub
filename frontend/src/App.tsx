@@ -1,19 +1,15 @@
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { getHealth } from "./api/client";
+import { LibraryPage } from "./features/library/LibraryPage";
 import "./App.css";
 
 function ApiStatus() {
   const health = useQuery({ queryKey: ["health"], queryFn: getHealth, retry: false });
 
-  if (health.isPending) return <p className="status">Checking API…</p>;
-  if (health.isError)
-    return (
-      <p className="status status--error" role="alert">
-        API unreachable
-      </p>
-    );
-  return <p className="status status--ok">API online · v{health.data.version}</p>;
+  if (health.isPending) return <span>Checking API…</span>;
+  if (health.isError) return <span className="error">API unreachable</span>;
+  return <span>API online · v{health.data.version}</span>;
 }
 
 export function App() {
@@ -21,11 +17,18 @@ export function App() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <main className="shell">
-        <h1>YourVideoHub</h1>
-        <p className="tagline">Your videos, without the noise.</p>
-        <ApiStatus />
-      </main>
+      <div className="shell">
+        <header className="shell__header">
+          <h1>YourVideoHub</h1>
+          <p className="muted">Your videos, without the noise.</p>
+        </header>
+        <main>
+          <LibraryPage />
+        </main>
+        <footer className="shell__footer">
+          <ApiStatus />
+        </footer>
+      </div>
     </QueryClientProvider>
   );
 }

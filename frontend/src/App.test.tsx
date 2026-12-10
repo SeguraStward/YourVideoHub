@@ -7,20 +7,26 @@ describe("App", () => {
   it("shows the product name", () => {
     render(<App />);
 
-    expect(screen.getByRole("heading", { name: "YourVideoHub" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "YourVideoHub" })).toBeInTheDocument();
   });
 
-  it("shows API status and version when the backend is healthy", async () => {
+  it("shows the library", async () => {
+    render(<App />);
+
+    expect(await screen.findByText(/your library is empty/i)).toBeInTheDocument();
+  });
+
+  it("shows API status and version in the footer", async () => {
     render(<App />);
 
     expect(await screen.findByText("API online · v0.1.0")).toBeInTheDocument();
   });
 
-  it("shows an error when the backend is unreachable", async () => {
+  it("shows when the backend is unreachable", async () => {
     server.use(http.get("/api/health", () => HttpResponse.json({}, { status: 503 })));
 
     render(<App />);
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("API unreachable");
+    expect(await screen.findByText("API unreachable")).toBeInTheDocument();
   });
 });
