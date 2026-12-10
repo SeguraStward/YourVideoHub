@@ -1,3 +1,6 @@
+# Dependabot opens PRs that bump dependencies; CI decides whether they are safe to merge.
+# Runtime upgrades (Node, Python) and breaking toolchain upgrades are deliberate decisions
+# that touch several files at once, so they are ignored here and done by hand.
 version: 2
 updates:
   - package-ecosystem: uv
@@ -6,17 +9,35 @@ updates:
     commit-message: { prefix: "build(deps)" }
     groups:
       python-dev: { dependency-type: development }
+
   - package-ecosystem: npm
     directory: /frontend
     schedule: { interval: weekly }
     commit-message: { prefix: "build(deps)" }
     groups:
       web-dev: { dependency-type: development }
+    ignore:
+      # TS 7 (Go-native compiler) drops the JS API that typescript-eslint and
+      # openapi-typescript need. Remove this once both support it.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
+      # @types/node must follow the Node runtime major (22), not the latest Node.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }
     commit-message: { prefix: "ci(deps)" }
+
   - package-ecosystem: docker
     directory: /
     schedule: { interval: weekly }
     commit-message: { prefix: "build(deps)" }
+    ignore:
+      # Node major must match CI and package.json "engines"; only LTS lines are used.
+      - dependency-name: node
+        update-types: ["version-update:semver-major"]
+      # Python minor must match backend/.python-version and requires-python.
+      - dependency-name: python
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
