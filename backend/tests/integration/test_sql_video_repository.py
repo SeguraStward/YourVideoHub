@@ -1,7 +1,7 @@
-"""SqlVideoRepository against a real SQLite file whose schema comes from the migrations."""
+"""SQLite-specific behaviour. Shared repository behaviour lives in the contract tests."""
 
 from collections.abc import Iterator
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from pathlib import Path
 from uuid import uuid4
 
@@ -15,7 +15,6 @@ from app.adapters.persistence.database import (
     migrate,
 )
 from app.adapters.persistence.video_repository import SqlVideoRepository
-from app.domain.errors import DuplicateVideoError
 from app.domain.video import Video, VideoMetadata
 from app.domain.video_url import Provider, parse_video_url
 
@@ -59,7 +58,7 @@ def test_migrate_is_idempotent(engine: Engine) -> None:
     migrate(engine)
 
 
-def test_round_trips_a_video(engine: Engine) -> None:
+def test_dates_come_back_utc_aware(engine: Engine) -> None:
     video = make_video()
     with Session(engine) as session, session.begin():
         SqlVideoRepository(session).add(video)
@@ -67,33 +66,9 @@ def test_round_trips_a_video(engine: Engine) -> None:
     with Session(engine) as session:
         loaded = SqlVideoRepository(session).get_by_ref(Provider.YOUTUBE, "dQw4w9WgXcQ")
 
-    assert loaded == video
-    assert loaded is not None and loaded.created_at.tzinfo is not None
-
-
-def test_get_by_ref_returns_none_when_missing(session: Session) -> None:
-    assert SqlVideoRepository(session).get_by_ref(Provider.YOUTUBE, "aaaaaaaaaaa") is None
-
-
-def test_us1_adding_the_same_video_twice_raises_duplicate(session: Session) -> None:
-    repo = SqlVideoRepository(session)
-    first = make_video()
-    repo.add(first)
-
-    with pytest.raises(DuplicateVideoError) as error:
-        repo.add(make_video())
-
-    assert error.value.existing_id == first.id
-
-
-def test_us2_lists_most_recent_first(session: Session) -> None:
-    repo = SqlVideoRepository(session)
-    older = make_video("aaaaaaaaaaa", NOW)
-    newer = make_video("bbbbbbbbbbb", NOW + timedelta(seconds=1))
-    repo.add(older)
-    repo.add(newer)
-
-    assert repo.list_recent() == [newer, older]
+    assert loaded is not None
+    assert loaded.created_at == NOW
+    assert loaded.created_at.tzinfo is not None
 
 
 def test_migrations_downgrade_and_upgrade_cleanly(engine: Engine) -> None:

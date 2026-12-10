@@ -31,6 +31,8 @@ jobs:
       - run: uv run ruff check --output-format=github .
       - run: uv run ruff format --check .
       - run: uv run mypy app tests
+      - name: Architecture rules (import-linter)
+        run: uv run lint-imports
       - run: uv run pytest --cov --cov-report=term --cov-report=xml
 
   frontend:
@@ -88,7 +90,12 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: actionlint
-        run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:latest -color
+        # Official image pinned by digest. Dependabot cannot see images used in `run:`,
+        # so bump this by hand (keep in sync with .pre-commit-config.yaml).
+        run: >-
+          docker run --rm -v "$PWD:/repo" -w /repo
+          rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
+          -color
       - uses: hadolint/hadolint-action@06be81baf89a55ffd0e24b8f04a4185738dd3387 # v3.5.0
         with:
           dockerfile: Dockerfile

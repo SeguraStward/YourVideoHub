@@ -66,6 +66,14 @@ Then open http://localhost:8000. Your library is stored in the `yvh-data` Docker
 
 Images are published to `ghcr.io/segurastward/yourvideohub` for `linux/amd64` and `linux/arm64`: `main` follows the latest green commit, and version tags (`1.2.3`) arrive with releases.
 
+### Logs and troubleshooting
+
+```bash
+docker compose logs -f yourvideohub
+```
+
+Logs are JSON, one event per line. Every request has an id, returned in the `X-Request-ID` response header and shown in error messages. Search the logs for that id to see what happened. Set `YVH_LOG_LEVEL=debug` for more detail.
+
 ## Development
 
 Requirements: [uv](https://docs.astral.sh/uv/) (it installs Python 3.13 for you), Node 22+ with pnpm (`corepack enable`), Docker, and [pre-commit](https://pre-commit.com/).

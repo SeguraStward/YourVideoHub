@@ -25,6 +25,20 @@ Thanks for your interest! This project is built in small, test-driven steps. Rea
 
 See the README's *Development* section. Run `pre-commit install` once after cloning.
 
+## Architecture rules
+
+The backend follows ports and adapters (SPEC §7). `uv run lint-imports` (run by CI and pre-commit) fails if an import breaks the layers:
+
+```
+app.main → app.container → app.api | app.adapters → app.application → app.domain
+```
+
+- Arrows point inward: a layer may import the layers to its right, never to its left.
+- `app.api` and `app.adapters` must not import each other. The web layer gets everything through the `Services` interface in `app/api/dependencies.py`, which `app/container.py` implements.
+- `app.domain` and `app.application` must not import frameworks or I/O libraries (FastAPI, Pydantic, SQLAlchemy, httpx2…).
+
+When a port has a fake, add its behaviour to a **contract test** (see `tests/integration/test_video_repository_contract.py`) so the fake and the real adapter are held to the same rules.
+
 ## Changing the API
 
 The frontend's API types are generated from the backend, and CI fails if they are stale. After you change a route or a schema, run:
