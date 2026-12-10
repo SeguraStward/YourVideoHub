@@ -35,3 +35,16 @@ The frontend's API types are generated from the backend, and CI fails if they ar
 ```
 
 Commit both generated files together with the backend change.
+
+## Changing the database
+
+The schema is managed by Alembic. The app applies pending migrations by itself on startup.
+
+1. Change the models in `backend/app/adapters/persistence/models.py`.
+2. Generate a migration with the next number, then **read it** before committing:
+   ```bash
+   cd backend
+   uv run alembic revision --autogenerate --rev-id 0002 -m "add notes table"
+   ```
+3. Migrations must not import application code (they are frozen in time). Replace any `app.…` types with plain `sa.…` types.
+4. `uv run pytest` fails if the models and the migrations disagree, and checks that downgrade works.

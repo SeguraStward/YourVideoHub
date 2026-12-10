@@ -184,14 +184,14 @@ Invalid transitions raise a domain error. This state machine is the first thing 
 | POST | `/downloads/{id}/retry` | Retry a failed job | 202 |
 | POST | `/session` / DELETE `/session` | Log in / out (only when a password is set) | 204 |
 
-- Errors use **RFC 9457 Problem Details** (`application/problem+json`).
+- Errors use **RFC 9457 Problem Details** (`application/problem+json`) with a stable `code` field (`invalid_url`, `unsupported_provider`, `video_unavailable`, `duplicate_video`, `provider_unreachable`, `validation_error`, `database_unreachable`) that the UI switches on.
 - The OpenAPI schema produced by FastAPI is the contract. The frontend's TypeScript types are **generated** from it, and CI fails if they are stale.
 
 ### 6.4 Frontend routes
 
 | Route | Screen |
 |---|---|
-| `/` | Library: *Continue watching* row, search, grid, *Add video* button (opens a dialog) |
+| `/` | Library: *Add video* field at the top, *Continue watching* row, search, grid |
 | `/watch/:id` | Watch page: player, title and channel, notes panel, *Download for offline* action |
 | `/downloads` | Downloads: jobs with live progress, cancel and retry |
 | `/login` | Only when a household password is set |
@@ -237,7 +237,7 @@ frontend/src/
 | Accessibility | WCAG 2.2 AA: keyboard navigable, visible focus, labelled controls, axe checks in E2E |
 | Observability | Structured JSON logs; request id per request; `/api/health` |
 | Portability | Images for `linux/amd64` and `linux/arm64` |
-| Configuration | Environment variables only (`YVH_DATA_DIR`, `YVH_PASSWORD`, `YVH_MAX_CONCURRENT_DOWNLOADS`, `YVH_LOG_LEVEL`) |
+| Configuration | Environment variables only (`YVH_DATA_DIR`, `YVH_PASSWORD`, `YVH_MAX_CONCURRENT_DOWNLOADS`, `YVH_LOG_LEVEL`, `YVH_METADATA_PROVIDER` = `oembed` or `fake` for E2E) |
 
 ## 9. Quality strategy
 
