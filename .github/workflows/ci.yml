@@ -110,7 +110,7 @@ jobs:
           cache-to: type=gha,mode=max
       - name: Start container and wait until healthy
         run: |
-          docker run -d --name yvh -p 8000:8000 yourvideohub:ci
+          docker run -d --name yvh -p 8000:8000 -e YVH_METADATA_PROVIDER=fake yourvideohub:ci
           for _ in $(seq 1 30); do
             [ "$(docker inspect -f '{{.State.Health.Status}}' yvh)" = healthy ] && exit 0
             sleep 1

@@ -60,7 +60,11 @@ curl -O https://raw.githubusercontent.com/SeguraStward/YourVideoHub/main/compose
 docker compose up -d
 ```
 
-Then open http://localhost:8000. Images are published to `ghcr.io/segurastward/yourvideohub` for `linux/amd64` and `linux/arm64`: `main` follows the latest green commit, and version tags (`1.2.3`) arrive with releases.
+Then open http://localhost:8000. Your library is stored in the `yvh-data` Docker volume.
+
+> Prefer a folder on the host (`-v ./data:/data`)? The container runs as user `10001`, so give it the folder first: `mkdir data && sudo chown 10001:10001 data`.
+
+Images are published to `ghcr.io/segurastward/yourvideohub` for `linux/amd64` and `linux/arm64`: `main` follows the latest green commit, and version tags (`1.2.3`) arrive with releases.
 
 ## Development
 
@@ -99,8 +103,8 @@ Full image locally: `docker compose up --build`.
 ## Roadmap
 
 - [x] **M0:** Foundation: spec, ADRs, repo conventions
-- [ ] **M1:** Walking skeleton: `/health` from API to UI, CI pipeline, Docker image on GHCR
-- [ ] **M2:** Library: add a video by URL in *Watch online* mode, list videos
+- [x] **M1:** Walking skeleton: `/health` from API to UI, CI pipeline, Docker image on GHCR
+- [x] **M2:** Library: add a video by URL in *Watch online* mode, list videos
 - [ ] **M3:** Player: embedded player, watch progress, resume
 - [ ] **M4:** Notes: timestamped notes with click-to-seek
 - [ ] **M5:** Downloads: job queue and the yt-dlp adapter

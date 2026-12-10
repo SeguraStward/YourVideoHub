@@ -38,12 +38,13 @@ repos:
 
   - repo: local
     hooks:
+      # Checks only the staged files (and what they import), so partial commits work.
+      # CI runs mypy on the whole backend.
       - id: mypy
-        name: mypy (strict)
-        entry: bash -c 'cd backend && uv run mypy app tests'
+        name: mypy (strict, staged files)
+        entry: bash -c 'cd backend && uv run mypy "${@#backend/}"' --
         language: system
         files: ^backend/.*\.py$
-        pass_filenames: false
       - id: prettier
         name: prettier
         entry: bash -c 'cd frontend && pnpm exec prettier --check .'
