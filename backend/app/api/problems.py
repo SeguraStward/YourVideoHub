@@ -3,6 +3,7 @@
 Every problem carries a stable machine-readable ``code`` the frontend can switch on.
 """
 
+import logging
 from http import HTTPStatus
 from typing import Any
 
@@ -21,6 +22,7 @@ from app.domain.errors import (
 )
 
 PROBLEM_JSON = "application/problem+json"
+logger = logging.getLogger(__name__)
 
 # Domain error -> (HTTP status, code). Order matters only for subclasses.
 _DOMAIN_ERRORS: list[tuple[type[DomainError], int, str]] = [
@@ -70,3 +72,14 @@ def install_problem_handlers(app: FastAPI) -> None:
                     extensions["existing_id"] = str(exc.existing_id)
                 return problem(status, str(exc), code, **extensions)
         return problem(500, "Unexpected error.", "internal_error")
+
+    @app.exception_handler(Exception)
+    async def unexpected_error_handler(request: Request, exc: Exception) -> JSONResponse:
+        request_id = getattr(request.state, "request_id", None)
+        logger.error("Unhandled error", exc_info=exc, extra={"request_id": request_id})
+        return problem(
+            500,
+            "Something went wrong on our side. Mention this request id if you report it.",
+            "internal_error",
+            request_id=request_id,
+        )
