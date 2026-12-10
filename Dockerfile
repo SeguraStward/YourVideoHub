@@ -2,7 +2,7 @@
 # Single image: FastAPI serves the API and the built React app (ADR-0008).
 
 # ---- 1. Build the frontend ------------------------------------------------
-FROM node:22-alpine AS web
+FROM node:25-alpine AS web
 WORKDIR /web
 RUN corepack enable
 COPY frontend/package.json frontend/pnpm-lock.yaml ./
