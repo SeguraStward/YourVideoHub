@@ -23,4 +23,15 @@ Thanks for your interest! This project is built in small, test-driven steps. Rea
 
 ## Local setup
 
-Available from milestone M1. See the README's *Development* section.
+See the README's *Development* section. Run `pre-commit install` once after cloning.
+
+## Changing the API
+
+The frontend's API types are generated from the backend, and CI fails if they are stale. After you change a route or a schema, run:
+
+```bash
+(cd backend && uv run python -m app.openapi_export) > frontend/src/api/openapi.json
+(cd frontend && pnpm api:types)
+```
+
+Commit both generated files together with the backend change.

@@ -1,0 +1,7 @@
+dist
+coverage
+pnpm-lock.yaml
+playwright-report
+test-results
+src/api/openapi.json
+src/api/schema.d.ts
