@@ -1,5 +1,7 @@
 # YourVideoHub
 
+[![CI](https://github.com/SeguraStward/YourVideoHub/actions/workflows/ci.yml/badge.svg)](https://github.com/SeguraStward/YourVideoHub/actions/workflows/ci.yml)
+
 > Your videos, without the noise. A self-hosted, distraction-free video library.
 
 YourVideoHub is a small web app you run at home. Paste a video link and choose one of two options:
@@ -53,27 +55,39 @@ flowchart LR
 
 ## Quick start
 
-*Not available yet; this section will work after milestone M1.*
-
 ```bash
-docker run -d --name yourvideohub \
-  -p 8000:8000 \
-  -v ./data:/data \
-  ghcr.io/<owner>/yourvideohub:latest
+curl -O https://raw.githubusercontent.com/SeguraStward/YourVideoHub/main/compose.yaml
+docker compose up -d
 ```
 
-Then open http://localhost:8000.
+Then open http://localhost:8000. Images are published to `ghcr.io/segurastward/yourvideohub` for `linux/amd64` and `linux/arm64`: `main` follows the latest green commit, and version tags (`1.2.3`) arrive with releases.
 
 ## Development
 
-*Set up in milestone M1.* Requirements: Python 3.13+ with [uv](https://docs.astral.sh/uv/), Node 22+ with pnpm, and ffmpeg.
+Requirements: [uv](https://docs.astral.sh/uv/) (it installs Python 3.13 for you), Node 22+ with pnpm (`corepack enable`), Docker, and [pre-commit](https://pre-commit.com/).
 
 ```bash
-# backend
-cd backend && uv sync && uv run pytest
-# frontend
-cd frontend && pnpm install && pnpm test
+pre-commit install            # lint, format and commit-message checks on every commit
+
+# Backend: http://localhost:8000/api/docs
+cd backend
+uv sync
+uv run uvicorn app.main:create_app --factory --reload
+
+# Frontend: http://localhost:5173 (proxies /api to the backend)
+cd frontend
+pnpm install
+pnpm dev
 ```
+
+| Task | Backend (`backend/`) | Frontend (`frontend/`) |
+|---|---|---|
+| Unit and integration tests | `uv run pytest --cov` | `pnpm test` (`pnpm test:watch` while doing TDD) |
+| Lint and format | `uv run ruff check . && uv run ruff format .` | `pnpm lint && pnpm format` |
+| Type check | `uv run mypy app tests` | `pnpm typecheck` |
+| E2E (needs the app on :8000) | | `pnpm test:e2e` |
+
+Full image locally: `docker compose up --build`.
 
 ## Documentation
 
@@ -84,7 +98,7 @@ cd frontend && pnpm install && pnpm test
 
 ## Roadmap
 
-- [ ] **M0:** Foundation: spec, ADRs, repo conventions
+- [x] **M0:** Foundation: spec, ADRs, repo conventions
 - [ ] **M1:** Walking skeleton: `/health` from API to UI, CI pipeline, Docker image on GHCR
 - [ ] **M2:** Library: add a video by URL in *Watch online* mode, list videos
 - [ ] **M3:** Player: embedded player, watch progress, resume
