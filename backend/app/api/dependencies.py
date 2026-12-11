@@ -10,7 +10,7 @@ from typing import Annotated, Protocol, cast
 
 from fastapi import Depends, Request
 
-from app.application.videos import AddVideo, ListVideos
+from app.application.videos import AddVideo, GetVideo, ListVideos, SaveProgress
 
 
 class UseCases(Protocol):
@@ -21,6 +21,12 @@ class UseCases(Protocol):
 
     @property
     def list_videos(self) -> ListVideos: ...
+
+    @property
+    def get_video(self) -> GetVideo: ...
+
+    @property
+    def save_progress(self) -> SaveProgress: ...
 
 
 class Services(Protocol):

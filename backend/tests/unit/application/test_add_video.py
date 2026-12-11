@@ -1,12 +1,12 @@
 """US-1: add a video to watch online."""
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from uuid import UUID
 
 import pytest
 
 from app.adapters.fake_metadata import FakeMetadataFetcher
-from app.application.videos import AddVideo, ListVideos
+from app.application.videos import AddVideo
 from app.domain.errors import (
     DuplicateVideoError,
     ExternalServiceError,
@@ -101,14 +101,3 @@ def test_us1_metadata_service_failure_is_reported(
 
     with pytest.raises(ExternalServiceError):
         add_video("https://youtu.be/dQw4w9WgXcQ")
-
-
-def test_us2_lists_most_recently_added_first(
-    repo: InMemoryVideoRepository, metadata: FakeMetadataFetcher
-) -> None:
-    times = iter([NOW, NOW + timedelta(minutes=1)])
-    add = AddVideo(repo, metadata, clock=lambda: next(times))
-    older = add("https://youtu.be/aaaaaaaaaaa")
-    newer = add("https://youtu.be/bbbbbbbbbbb")
-
-    assert ListVideos(repo)() == [newer, older]

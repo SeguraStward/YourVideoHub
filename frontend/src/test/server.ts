@@ -18,6 +18,7 @@ export function makeVideo(overrides: Partial<Video> = {}): Video {
     channel: "Some channel",
     thumbnail_url: `https://i.ytimg.com/vi/${externalId}/hqdefault.jpg`,
     duration_seconds: null,
+    progress: null,
     playback_mode: "embedded",
     created_at: "2026-12-10T12:00:00Z",
     ...overrides,

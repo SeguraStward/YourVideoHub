@@ -71,12 +71,72 @@
         "title": "PlaybackMode",
         "type": "string"
       },
+      "ProgressResponse": {
+        "properties": {
+          "completed": {
+            "title": "Completed",
+            "type": "boolean"
+          },
+          "duration_seconds": {
+            "title": "Duration Seconds",
+            "type": "number"
+          },
+          "position_seconds": {
+            "title": "Position Seconds",
+            "type": "number"
+          },
+          "resume_position_seconds": {
+            "description": "Where playback should start: 0 when completed or within the last 5 s.",
+            "title": "Resume Position Seconds",
+            "type": "number"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "position_seconds",
+          "duration_seconds",
+          "completed",
+          "resume_position_seconds",
+          "updated_at"
+        ],
+        "title": "ProgressResponse",
+        "type": "object"
+      },
       "Provider": {
         "enum": [
           "youtube"
         ],
         "title": "Provider",
         "type": "string"
+      },
+      "SaveProgressRequest": {
+        "properties": {
+          "duration_seconds": {
+            "examples": [
+              600
+            ],
+            "exclusiveMinimum": 0.0,
+            "title": "Duration Seconds",
+            "type": "number"
+          },
+          "position_seconds": {
+            "examples": [
+              120.5
+            ],
+            "title": "Position Seconds",
+            "type": "number"
+          }
+        },
+        "required": [
+          "position_seconds",
+          "duration_seconds"
+        ],
+        "title": "SaveProgressRequest",
+        "type": "object"
       },
       "ValidationError": {
         "properties": {
@@ -117,6 +177,13 @@
         ],
         "title": "ValidationError",
         "type": "object"
+      },
+      "VideoFilter": {
+        "enum": [
+          "continue"
+        ],
+        "title": "VideoFilter",
+        "type": "string"
       },
       "VideoList": {
         "properties": {
@@ -168,6 +235,16 @@
           "playback_mode": {
             "$ref": "#/components/schemas/PlaybackMode"
           },
+          "progress": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProgressResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "provider": {
             "$ref": "#/components/schemas/Provider"
           },
@@ -201,7 +278,8 @@
           "thumbnail_url",
           "duration_seconds",
           "playback_mode",
-          "created_at"
+          "created_at",
+          "progress"
         ],
         "title": "VideoResponse",
         "type": "object"
@@ -241,6 +319,26 @@
     "/api/videos": {
       "get": {
         "operationId": "list_videos_api_videos_get",
+        "parameters": [
+          {
+            "description": "`continue`: started and not completed, most recently watched first.",
+            "in": "query",
+            "name": "filter",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/VideoFilter"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "`continue`: started and not completed, most recently watched first.",
+              "title": "Filter"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -251,6 +349,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
           }
         },
         "summary": "List Videos",
@@ -293,6 +401,95 @@
           }
         },
         "summary": "Add Video",
+        "tags": [
+          "videos"
+        ]
+      }
+    },
+    "/api/videos/{video_id}": {
+      "get": {
+        "operationId": "get_video_api_videos__video_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "video_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Video Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideoResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Video",
+        "tags": [
+          "videos"
+        ]
+      }
+    },
+    "/api/videos/{video_id}/progress": {
+      "put": {
+        "operationId": "save_progress_api_videos__video_id__progress_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "video_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Video Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveProgressRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save Progress",
         "tags": [
           "videos"
         ]
