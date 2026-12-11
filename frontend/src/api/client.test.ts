@@ -1,6 +1,17 @@
 import { http, HttpResponse } from "msw";
-import { addVideo, ApiError, getHealth, getVideo, listVideos, saveProgress } from "./client";
-import { db, makeProgress, makeVideo, server } from "../test/server";
+import {
+  addNote,
+  addVideo,
+  ApiError,
+  deleteNote,
+  editNote,
+  getHealth,
+  getVideo,
+  listNotes,
+  listVideos,
+  saveProgress,
+} from "./client";
+import { db, makeNote, makeProgress, makeVideo, server } from "../test/server";
 
 describe("api client", () => {
   it("returns the parsed health payload", async () => {
@@ -100,5 +111,67 @@ describe("api client", () => {
       expect.objectContaining({ method: "PUT", keepalive: true }),
     );
     fetchSpy.mockRestore();
+  });
+
+  describe("notes", () => {
+    it("lists a video's notes in the order the API returns", async () => {
+      const video = makeVideo();
+      db.videos = [video];
+      const general = makeNote({ video_id: video.id, body: "General" });
+      const at30 = makeNote({ video_id: video.id, timestamp_seconds: 30 });
+      db.notes = [at30, general];
+
+      await expect(listNotes(video.id)).resolves.toEqual([general, at30]);
+    });
+
+    it("adds a note with a timestamp, or without one", async () => {
+      const video = makeVideo();
+      db.videos = [video];
+
+      const timed = await addNote(video.id, "Key idea", 42.5);
+      const general = await addNote(video.id, "About the whole video", null);
+
+      expect(timed).toMatchObject({
+        video_id: video.id,
+        body: "Key idea",
+        timestamp_seconds: 42.5,
+      });
+      expect(general.timestamp_seconds).toBeNull();
+    });
+
+    it("sends only the fields being edited", async () => {
+      let body: unknown;
+      server.use(
+        http.patch("/api/notes/:id", async ({ request }) => {
+          body = await request.json();
+          return HttpResponse.json(makeNote({ video_id: "v" }));
+        }),
+      );
+
+      await editNote("n1", { timestamp_seconds: null });
+
+      expect(body).toEqual({ timestamp_seconds: null });
+    });
+
+    it("deletes a note (204, no body)", async () => {
+      const video = makeVideo();
+      db.videos = [video];
+      const note = makeNote({ video_id: video.id });
+      db.notes = [note];
+
+      await expect(deleteNote(note.id)).resolves.toBeUndefined();
+
+      expect(db.notes).toEqual([]);
+    });
+
+    it("raises invalid_note for an empty note", async () => {
+      const video = makeVideo();
+      db.videos = [video];
+
+      await expect(addNote(video.id, "   ", null)).rejects.toMatchObject({
+        status: 422,
+        code: "invalid_note",
+      });
+    });
   });
 });
