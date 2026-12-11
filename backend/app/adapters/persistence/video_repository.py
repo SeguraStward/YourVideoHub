@@ -1,6 +1,8 @@
 """VideoRepository backed by SQLAlchemy (implements app.application.ports.VideoRepository)."""
 
-from sqlalchemy import select
+from uuid import UUID
+
+from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -13,6 +15,10 @@ from app.domain.video_url import Provider
 class SqlVideoRepository:
     def __init__(self, session: Session) -> None:
         self._session = session
+
+    def get(self, video_id: UUID) -> Video | None:
+        row = self._session.get(VideoRow, video_id)
+        return None if row is None else _to_entity(row)
 
     def get_by_ref(self, provider: Provider, external_id: str) -> Video | None:
         row = self._session.scalar(
@@ -35,6 +41,13 @@ class SqlVideoRepository:
     def list_recent(self) -> list[Video]:
         rows = self._session.scalars(select(VideoRow).order_by(VideoRow.created_at.desc()))
         return [_to_entity(row) for row in rows]
+
+    def set_duration(self, video_id: UUID, duration_seconds: float) -> None:
+        self._session.execute(
+            update(VideoRow)
+            .where(VideoRow.id == video_id)
+            .values(duration_seconds=duration_seconds)
+        )
 
 
 def _to_row(video: Video) -> VideoRow:

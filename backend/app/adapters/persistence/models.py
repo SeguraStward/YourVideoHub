@@ -3,7 +3,7 @@
 from datetime import UTC, datetime
 from uuid import UUID
 
-from sqlalchemy import DateTime, MetaData, String, UniqueConstraint, Uuid
+from sqlalchemy import DateTime, ForeignKey, MetaData, String, UniqueConstraint, Uuid
 from sqlalchemy.engine import Dialect
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 from sqlalchemy.types import TypeDecorator
@@ -52,3 +52,15 @@ class VideoRow(Base):
     thumbnail_url: Mapped[str | None] = mapped_column(String(2048))
     duration_seconds: Mapped[float | None]
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, index=True)
+
+
+class WatchProgressRow(Base):
+    __tablename__ = "watch_progress"
+
+    video_id: Mapped[UUID] = mapped_column(
+        Uuid, ForeignKey("videos.id", ondelete="CASCADE"), primary_key=True
+    )
+    position_seconds: Mapped[float]
+    duration_seconds: Mapped[float]
+    completed: Mapped[bool]
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime, index=True)
