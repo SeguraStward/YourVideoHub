@@ -41,10 +41,14 @@ def test_app_pages_get_a_strict_content_security_policy(spa_client: TestClient) 
         csp = csp_directives(spa_client.get("/").headers["content-security-policy"])
 
     assert csp["default-src"] == "'self'"
-    assert csp["script-src"] == "'self'"  # no inline scripts, no CDNs
+    # No inline scripts and no CDNs. YouTube's IFrame API loader is the only outside script
+    # (it loads iframe_api and one widget script, both from www.youtube.com).
+    assert csp["script-src"] == "'self' https://www.youtube.com"
     assert csp["object-src"] == "'none'"
     assert csp["frame-ancestors"] == "'none'"  # nobody may embed YourVideoHub
-    assert csp["frame-src"] == "'none'"  # M3b allows exactly the YouTube player
+    # The only page we embed: the privacy-enhanced YouTube player (ADR-0005).
+    assert csp["frame-src"] == "https://www.youtube-nocookie.com"
+    assert csp["connect-src"] == "'self'"  # the player talks to YouTube, never our page
     assert csp["base-uri"] == "'self'"
     assert csp["form-action"] == "'self'"
     assert csp["img-src"] == "'self' data: https://i.ytimg.com"  # video thumbnails

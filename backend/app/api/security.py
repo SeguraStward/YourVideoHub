@@ -8,13 +8,16 @@ def _policy(**directives: str) -> str:
     return "; ".join(f"{name.replace('_', '-')} {value}" for name, value in directives.items())
 
 
+# The YouTube IFrame API (ADR-0005) needs exactly two holes, verified by a spike in M3b:
+# its loader scripts come from www.youtube.com and the player frame from youtube-nocookie.
+# Everything the player itself loads runs inside its frame, under YouTube's own policy.
 APP_CSP = _policy(
     default_src="'self'",
-    script_src="'self'",
+    script_src="'self' https://www.youtube.com",
     style_src="'self'",
     img_src="'self' data: https://i.ytimg.com",
     connect_src="'self'",
-    frame_src="'none'",
+    frame_src="https://www.youtube-nocookie.com",
     object_src="'none'",
     base_uri="'self'",
     form_action="'self'",
