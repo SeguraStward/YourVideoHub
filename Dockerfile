@@ -6,7 +6,10 @@
 FROM ghcr.io/astral-sh/uv:0.13.14@sha256:c27ad011934a5ce853963fef628d402706dac38f6621bf9ccdae416e8fb225e8 AS uv
 
 # ---- 1. Build the frontend ------------------------------------------------
-FROM node:22-alpine@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498 AS web
+# The output (HTML, CSS, JS) is the same for every CPU, so this stage runs once on the
+# builder's own platform instead of under QEMU emulation for each target (it is faster,
+# and Node tools can freeze under emulation: a publish once hung for 6 hours here).
+FROM --platform=$BUILDPLATFORM node:22-alpine@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498 AS web
 WORKDIR /web
 RUN corepack enable
 COPY frontend/package.json frontend/pnpm-lock.yaml ./
