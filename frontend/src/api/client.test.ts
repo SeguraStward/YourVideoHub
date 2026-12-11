@@ -1,6 +1,6 @@
 import { http, HttpResponse } from "msw";
-import { addVideo, ApiError, getHealth, listVideos } from "./client";
-import { db, makeVideo, server } from "../test/server";
+import { addVideo, ApiError, getHealth, getVideo, listVideos, saveProgress } from "./client";
+import { db, makeProgress, makeVideo, server } from "../test/server";
 
 describe("api client", () => {
   it("returns the parsed health payload", async () => {
@@ -59,5 +59,46 @@ describe("api client", () => {
     await addVideo("https://youtu.be/dQw4w9WgXcQ");
 
     expect(body).toEqual({ url: "https://youtu.be/dQw4w9WgXcQ", mode: "embed" });
+  });
+
+  it("lists only Continue watching with the continue filter", async () => {
+    const started = makeVideo({ progress: makeProgress(30) });
+    db.videos = [makeVideo(), started];
+
+    await expect(listVideos("continue")).resolves.toEqual([started]);
+  });
+
+  it("gets one video with its progress", async () => {
+    const video = makeVideo({ progress: makeProgress(30) });
+    db.videos = [video];
+
+    await expect(getVideo(video.id)).resolves.toEqual(video);
+  });
+
+  it("raises video_not_found for an unknown video", async () => {
+    await expect(getVideo("nope")).rejects.toMatchObject({ status: 404, code: "video_not_found" });
+  });
+
+  it("saves progress (204, no body)", async () => {
+    const video = makeVideo();
+    db.videos = [video];
+
+    await expect(saveProgress(video.id, 42.5, 600)).resolves.toBeUndefined();
+
+    expect(db.saves).toEqual([{ videoId: video.id, position: 42.5, duration: 600 }]);
+  });
+
+  it("can send the save with keepalive, so it outlives a closing tab", async () => {
+    const video = makeVideo();
+    db.videos = [video];
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+
+    await saveProgress(video.id, 50, 600, { keepalive: true });
+
+    expect(fetchSpy).toHaveBeenCalledWith(
+      `/api/videos/${video.id}/progress`,
+      expect.objectContaining({ method: "PUT", keepalive: true }),
+    );
+    fetchSpy.mockRestore();
   });
 });

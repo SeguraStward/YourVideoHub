@@ -16,8 +16,10 @@ from app.domain.errors import (
     DomainError,
     DuplicateVideoError,
     ExternalServiceError,
+    InvalidProgressError,
     InvalidUrlError,
     UnsupportedProviderError,
+    VideoNotFoundError,
     VideoUnavailableError,
 )
 
@@ -31,6 +33,8 @@ _DOMAIN_ERRORS: list[tuple[type[DomainError], int, str]] = [
     (VideoUnavailableError, 422, "video_unavailable"),
     (DuplicateVideoError, 409, "duplicate_video"),
     (ExternalServiceError, 502, "provider_unreachable"),
+    (VideoNotFoundError, 404, "video_not_found"),
+    (InvalidProgressError, 422, "invalid_progress"),
 ]
 
 

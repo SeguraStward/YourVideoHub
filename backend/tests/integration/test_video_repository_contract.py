@@ -6,6 +6,7 @@ so unit tests that rely on the fake stay trustworthy (Liskov substitution).
 """
 
 from collections.abc import Iterator
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from uuid import uuid4
@@ -89,3 +90,23 @@ def test_us2_lists_most_recent_first(repo: VideoRepository) -> None:
     repo.add(newer)
 
     assert repo.list_recent() == [newer, older]
+
+
+def test_gets_a_video_by_id(repo: VideoRepository) -> None:
+    video = make_video()
+    repo.add(video)
+
+    assert repo.get(video.id) == video
+
+
+def test_get_returns_none_for_an_unknown_id(repo: VideoRepository) -> None:
+    assert repo.get(uuid4()) is None
+
+
+def test_stores_the_duration_learned_from_the_player(repo: VideoRepository) -> None:
+    video = make_video()
+    repo.add(video)
+
+    repo.set_duration(video.id, 212.5)
+
+    assert repo.get(video.id) == replace(video, duration_seconds=212.5)

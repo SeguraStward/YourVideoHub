@@ -10,8 +10,9 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.adapters.persistence.video_repository import SqlVideoRepository
+from app.adapters.persistence.watch_progress_repository import SqlWatchProgressRepository
 from app.application.ports import MetadataFetcher
-from app.application.videos import AddVideo, Clock, ListVideos
+from app.application.videos import AddVideo, Clock, GetVideo, ListVideos, SaveProgress
 
 
 def utc_now() -> datetime:
@@ -22,6 +23,8 @@ def utc_now() -> datetime:
 class SqlUseCases:
     add_video: AddVideo
     list_videos: ListVideos
+    get_video: GetVideo
+    save_progress: SaveProgress
 
 
 @dataclass(frozen=True, slots=True)
@@ -36,9 +39,12 @@ class Container:
     def transaction(self) -> Iterator[SqlUseCases]:
         with Session(self.engine) as session, session.begin():
             videos = SqlVideoRepository(session)
+            progress = SqlWatchProgressRepository(session)
             yield SqlUseCases(
                 add_video=AddVideo(videos, self.metadata_fetcher, clock=self.clock),
-                list_videos=ListVideos(videos),
+                list_videos=ListVideos(videos, progress),
+                get_video=GetVideo(videos, progress),
+                save_progress=SaveProgress(videos, progress, clock=self.clock),
             )
 
     def database_ok(self) -> bool:

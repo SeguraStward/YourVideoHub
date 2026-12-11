@@ -29,3 +29,11 @@ class VideoUnavailableError(DomainError):
 
 class ExternalServiceError(DomainError):
     """A provider could not be reached or answered unexpectedly."""
+
+
+class InvalidProgressError(DomainError):
+    """A saved position or duration is not a usable number."""
+
+
+class VideoNotFoundError(DomainError):
+    """No video in the library has this id."""

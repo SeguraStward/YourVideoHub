@@ -31,7 +31,12 @@ The YouTube IFrame Player API lets a third-party page embed a video and read its
 
 ## Consequences
 
-- The Content Security Policy must allow `frame-src https://www.youtube-nocookie.com`.
-- Owner-disabled embedding (errors 101/150) must be handled in the UI by offering *Download*.
+- The Content Security Policy must allow `frame-src https://www.youtube-nocookie.com` and `script-src https://www.youtube.com` (the IFrame API loader). Nothing else: everything the player loads runs inside its own frame, under YouTube's policy.
+- Owner-disabled embedding (errors 101/150) must be handled in the UI by offering *Download*. YouTube also answers `150` for videos that were deleted or made private, so the message must not blame the owner: it says the video cannot be played here.
+- A broken player reports a duration of 0, so the client never saves progress without a positive duration.
 - Some YouTube UI (title, logo, controls) remains visible in embedded mode. That is accepted, and the README says so.
 - Adding Vimeo or another embed provider means a new `Player` implementation and a new metadata adapter. Nothing else changes.
+
+## Verification (M3b spike, 2026-12-10)
+
+A throwaway page served with the policy above, driven by headless Chromium: the API loaded, the player reported the duration, started at a requested position and played. The page itself made exactly two requests to `www.youtube.com` (scripts) and one frame on `www.youtube-nocookie.com`. With the previous policy (`script-src 'self'`) the loader was blocked, as expected. A non-existent video id produced error `150` and a duration of 0.

@@ -39,6 +39,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/videos/{video_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Video */
+        get: operations["get_video_api_videos__video_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/videos/{video_id}/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Progress */
+        put: operations["save_progress_api_videos__video_id__progress_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -83,11 +117,43 @@ export interface components {
          * @enum {string}
          */
         PlaybackMode: "embedded";
+        /** ProgressResponse */
+        ProgressResponse: {
+            /** Completed */
+            completed: boolean;
+            /** Duration Seconds */
+            duration_seconds: number;
+            /** Position Seconds */
+            position_seconds: number;
+            /**
+             * Resume Position Seconds
+             * @description Where playback should start: 0 when completed or within the last 5 s.
+             */
+            resume_position_seconds: number;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
         /**
          * Provider
          * @enum {string}
          */
         Provider: "youtube";
+        /** SaveProgressRequest */
+        SaveProgressRequest: {
+            /**
+             * Duration Seconds
+             * @example 600
+             */
+            duration_seconds: number;
+            /**
+             * Position Seconds
+             * @example 120.5
+             */
+            position_seconds: number;
+        };
         /** ValidationError */
         ValidationError: {
             /** Context */
@@ -101,6 +167,11 @@ export interface components {
             /** Error Type */
             type: string;
         };
+        /**
+         * VideoFilter
+         * @enum {string}
+         */
+        VideoFilter: "continue";
         /** VideoList */
         VideoList: {
             /** Items */
@@ -125,6 +196,7 @@ export interface components {
              */
             id: string;
             playback_mode: components["schemas"]["PlaybackMode"];
+            progress: components["schemas"]["ProgressResponse"] | null;
             provider: components["schemas"]["Provider"];
             /** Source Url */
             source_url: string;
@@ -171,7 +243,10 @@ export interface operations {
     };
     list_videos_api_videos_get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description `continue`: started and not completed, most recently watched first. */
+                filter?: components["schemas"]["VideoFilter"] | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -185,6 +260,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VideoList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -210,6 +294,70 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["VideoResponse"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_video_api_videos__video_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                video_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VideoResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_progress_api_videos__video_id__progress_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                video_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveProgressRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
