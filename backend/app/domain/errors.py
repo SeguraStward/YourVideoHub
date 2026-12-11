@@ -37,3 +37,11 @@ class InvalidProgressError(DomainError):
 
 class VideoNotFoundError(DomainError):
     """No video in the library has this id."""
+
+
+class InvalidNoteError(DomainError):
+    """A note's body or timestamp breaks the rules (US-5)."""
+
+
+class NoteNotFoundError(DomainError):
+    """No note has this id."""

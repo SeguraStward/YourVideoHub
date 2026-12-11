@@ -10,6 +10,7 @@ from typing import Annotated, Protocol, cast
 
 from fastapi import Depends, Request
 
+from app.application.notes import AddNote, DeleteNote, EditNote, ListNotes
 from app.application.videos import AddVideo, GetVideo, ListVideos, SaveProgress
 
 
@@ -27,6 +28,18 @@ class UseCases(Protocol):
 
     @property
     def save_progress(self) -> SaveProgress: ...
+
+    @property
+    def add_note(self) -> AddNote: ...
+
+    @property
+    def list_notes(self) -> ListNotes: ...
+
+    @property
+    def edit_note(self) -> EditNote: ...
+
+    @property
+    def delete_note(self) -> DeleteNote: ...
 
 
 class Services(Protocol):

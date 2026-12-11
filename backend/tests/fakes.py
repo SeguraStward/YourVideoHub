@@ -5,6 +5,7 @@ from dataclasses import replace
 from uuid import UUID
 
 from app.domain.errors import DuplicateVideoError
+from app.domain.note import Note, sort_notes
 from app.domain.video import Video
 from app.domain.video_url import Provider
 from app.domain.watch_progress import WatchProgress
@@ -56,3 +57,23 @@ class InMemoryWatchProgressRepository:
     def list_in_progress(self) -> list[WatchProgress]:
         started = (p for p in self._progress.values() if p.position_seconds > 0 and not p.completed)
         return sorted(started, key=lambda p: p.updated_at, reverse=True)
+
+
+class InMemoryNoteRepository:
+    def __init__(self) -> None:
+        self._notes: dict[UUID, Note] = {}
+
+    def get(self, note_id: UUID) -> Note | None:
+        return self._notes.get(note_id)
+
+    def add(self, note: Note) -> None:
+        self._notes[note.id] = note
+
+    def update(self, note: Note) -> None:
+        self._notes[note.id] = note
+
+    def delete(self, note_id: UUID) -> None:
+        self._notes.pop(note_id, None)
+
+    def list_for_video(self, video_id: UUID) -> list[Note]:
+        return sort_notes(n for n in self._notes.values() if n.video_id == video_id)
