@@ -42,12 +42,36 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       problem.code,
     );
   }
+  if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
 }
 
 export const getHealth = (): Promise<Health> => request<Health>("/health");
 
-export const listVideos = async (): Promise<Video[]> => (await request<VideoList>("/videos")).items;
+export type VideoFilter = "continue";
+
+export const listVideos = async (filter?: VideoFilter): Promise<Video[]> =>
+  (await request<VideoList>(filter ? `/videos?filter=${filter}` : "/videos")).items;
+
+export const getVideo = (id: string): Promise<Video> =>
+  request<Video>(`/videos/${encodeURIComponent(id)}`);
+
+/**
+ * `keepalive` lets the request finish after the tab is closed or navigated away
+ * (like `sendBeacon`, but it can send a PUT with a JSON body).
+ */
+export const saveProgress = (
+  id: string,
+  positionSeconds: number,
+  durationSeconds: number,
+  { keepalive = false }: { keepalive?: boolean } = {},
+): Promise<void> =>
+  request<undefined>(`/videos/${encodeURIComponent(id)}/progress`, {
+    method: "PUT",
+    keepalive,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ position_seconds: positionSeconds, duration_seconds: durationSeconds }),
+  });
 
 export const addVideo = (url: string): Promise<Video> =>
   request<Video>("/videos", {
