@@ -58,10 +58,11 @@ Each story maps to a milestone (section 11). The acceptance criteria become test
 - The *Watch page* shows only the player, the title, the channel and the notes panel. There's no related content from YourVideoHub.
 - The embedded player uses `youtube-nocookie.com` with `rel=0` and no autoplay of other videos.
 - When an embedded video **ends**, YourVideoHub **unmounts** the player and shows its own "Finished" screen with *Back to library* and *Replay*. YouTube's end screen of suggestions is never shown. This is done by removing the player, not by covering it (ADR-0005).
-- If the owner has disabled embedding (player errors 101/150), the page says so and offers *Download*.
+- If the video cannot be embedded (player errors 100/101/150: embedding disabled, removed or private), the page says it can't be played here and links to it on YouTube. From M5 it also offers *Download*. YouTube uses `150` for several of these cases, so the message doesn't blame the owner.
 
 ### US-4 Resume where I left off (M3)
-- While playing, the client saves the position every **10 s**, on pause, on seek and on page hide (`visibilitychange` / `pagehide`, using `sendBeacon`).
+- While playing, the client saves the position every **10 s**, on pause, on seek (reported by the player as *buffering*), when leaving the watch page, and on page hide (`visibilitychange` / `pagehide`). Saves that may outlive the page use `fetch` with `keepalive`, which works like `sendBeacon` but can send the `PUT`.
+- Nothing is saved until playback has started (opening a video is not watching it), or while the player reports a duration of 0.
 - Opening a video with saved progress starts at that position. If the position is within the last 5 s or at ≥ 95 % of the duration, playback restarts from 0.
 - At ≥ 95 % the video is marked *completed* and leaves *Continue watching*.
 - This works the same way for `embedded` and `local` playback.
@@ -222,7 +223,7 @@ frontend/src/
 
 **Ports** (backend): `VideoRepository`, `NoteRepository`, `JobRepository`, `MetadataFetcher`, `Downloader`, `MediaStorage`, `Clock`. Every port has an in-memory **fake** used by unit tests.
 
-**Player abstraction** (frontend): both players implement `{ play, pause, seekTo, getCurrentTime, getDuration, onStateChange }`, so progress and notes logic is written once.
+**Player abstraction** (frontend): both players implement `{ play, pause, seekTo, getCurrentTime, getDuration, destroy }` and report `onStateChange` / `onError` events given at creation, so progress and notes logic is written once (`frontend/src/features/player/`).
 
 **Deployment:** one Docker image. FastAPI serves the API and the built SPA as static files. Volume: `/data` (holds `yourvideohub.db` and `media/`).
 

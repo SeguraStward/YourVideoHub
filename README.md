@@ -11,7 +11,7 @@ YourVideoHub is a small web app you run at home. Paste a video link and choose o
 
 Either way, YourVideoHub remembers **where you stopped** and lets you write **timestamped notes** that jump you back to that moment.
 
-> **Status: early development.** Nothing below is usable yet. The project is being built in public, one step at a time: specification first, then ADRs, CI/CD and test-driven features. Follow the [roadmap](#roadmap).
+> **Status: early development.** *Watch online* works: add YouTube links, watch them without distractions and resume where you stopped. Notes and downloads are next. The project is being built in public, one step at a time: specification first, then ADRs, CI/CD and test-driven features. Follow the [roadmap](#roadmap).
 
 ---
 
@@ -76,7 +76,7 @@ Logs are JSON, one event per line. Every request has an id, returned in the `X-R
 
 ## Development
 
-Requirements: [uv](https://docs.astral.sh/uv/) (it installs Python 3.13 for you), Node 22+ with pnpm (`corepack enable`), Docker, and [pre-commit](https://pre-commit.com/).
+Requirements: [uv](https://docs.astral.sh/uv/) (it installs Python 3.13 for you), Node 22.22+ with pnpm (`corepack enable`), Docker, and [pre-commit](https://pre-commit.com/).
 
 ```bash
 pre-commit install            # lint, format and commit-message checks on every commit
@@ -113,7 +113,7 @@ Full image locally: `docker compose up --build`.
 - [x] **M0:** Foundation: spec, ADRs, repo conventions
 - [x] **M1:** Walking skeleton: `/health` from API to UI, CI pipeline, Docker image on GHCR
 - [x] **M2:** Library: add a video by URL in *Watch online* mode, list videos
-- [ ] **M3:** Player: embedded player, watch progress, resume
+- [x] **M3:** Player: embedded player, watch progress, resume
 - [ ] **M4:** Notes: timestamped notes with click-to-seek
 - [ ] **M5:** Downloads: job queue and the yt-dlp adapter
 - [ ] **M6:** Local playback: streaming with Range requests, thumbnails

@@ -17,6 +17,7 @@ The project is built to high engineering standards and in small increments. Some
    - *Integration:* FastAPI `TestClient`/httpx with a real SQLite file and fake external adapters.
    - *Contract:* the real yt-dlp and oEmbed adapters against the internet, **nightly only**.
    - *E2E:* Playwright against the production Docker image, using the fake downloader (enabled by `YVH_FAKE_DOWNLOADER=1` in a test-only compose file). A few journeys only.
+     Third-party scripts are faked at the network boundary: the E2E tests answer `https://www.youtube.com/iframe_api` with a fake YouTube API (`frontend/e2e/fakeYouTube.ts`), so our own player adapter, the CSP and the API still run for real. Real YouTube playback is checked by hand when the adapter changes.
 5. Each user-story acceptance criterion in SPEC.md has at least one test that names it (for example, `test_us1_duplicate_url_returns_409`).
 6. **Coverage gates:** 90 % on `domain/` and `application/`, 80 % overall, measured but not chased.
 
