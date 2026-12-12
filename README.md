@@ -26,7 +26,7 @@ Video platforms are built to keep you watching *their* next video. YourVideoHub 
 | Paste a link | Add a video by URL and choose *Watch online* or *Download* |
 | Distraction-free player | Embedded or local playback with no recommendations or end-screen suggestions |
 | Resume where you left off | Watch progress is saved automatically for every video |
-| Timestamped notes | Write notes while watching; click one to seek to that moment |
+| Timestamped notes | Write notes while watching (press `n`); click one to seek to that moment |
 | Offline library | Downloaded videos are stored locally and stream with seeking support |
 | Search | Find videos by title or channel |
 | Single container | One Docker image; your data lives in one mounted folder |
@@ -114,7 +114,7 @@ Full image locally: `docker compose up --build`.
 - [x] **M1:** Walking skeleton: `/health` from API to UI, CI pipeline, Docker image on GHCR
 - [x] **M2:** Library: add a video by URL in *Watch online* mode, list videos
 - [x] **M3:** Player: embedded player, watch progress, resume
-- [ ] **M4:** Notes: timestamped notes with click-to-seek
+- [x] **M4:** Notes: timestamped notes with click-to-seek
 - [ ] **M5:** Downloads: job queue and the yt-dlp adapter
 - [ ] **M6:** Local playback: streaming with Range requests, thumbnails
 - [ ] **M7:** Quality of life: search, delete, optional household password
