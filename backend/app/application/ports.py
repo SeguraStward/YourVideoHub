@@ -4,6 +4,7 @@ from collections.abc import Iterable
 from typing import Protocol
 from uuid import UUID
 
+from app.domain.note import Note
 from app.domain.video import Video, VideoMetadata
 from app.domain.video_url import Provider, VideoRef
 from app.domain.watch_progress import WatchProgress
@@ -38,6 +39,22 @@ class WatchProgressRepository(Protocol):
 
     def list_in_progress(self) -> list[WatchProgress]:
         """Continue watching: position > 0 and not completed, most recently saved first."""
+        ...
+
+
+class NoteRepository(Protocol):
+    def get(self, note_id: UUID) -> Note | None: ...
+
+    def add(self, note: Note) -> None: ...
+
+    def update(self, note: Note) -> None:
+        """Replace a stored note with its edited version. The note must exist."""
+        ...
+
+    def delete(self, note_id: UUID) -> None: ...
+
+    def list_for_video(self, video_id: UUID) -> list[Note]:
+        """US-5 order: general notes first, then by timestamp, ties oldest first."""
         ...
 
 

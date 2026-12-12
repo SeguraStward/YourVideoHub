@@ -71,3 +71,11 @@ export async function onPlayer(
     [action, at] as const,
   );
 }
+
+/** The current fake player's position, in seconds. */
+export async function playerTime(page: Page): Promise<number> {
+  return page.evaluate(
+    () =>
+      (globalThis as unknown as { __fakeYT: { current: FakePlayerHandle } }).__fakeYT.current.time,
+  );
+}

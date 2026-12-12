@@ -10,7 +10,7 @@ from app import __version__
 from app.adapters.fake_metadata import FakeMetadataFetcher
 from app.adapters.persistence.database import create_db_engine, migrate
 from app.adapters.youtube_oembed import YouTubeOEmbedFetcher
-from app.api import health, videos
+from app.api import health, notes, videos
 from app.api.dependencies import Services
 from app.api.problems import install_problem_handlers
 from app.api.security import SecurityHeadersMiddleware
@@ -58,6 +58,7 @@ def create_app(
     app.add_middleware(RequestContextMiddleware)  # added last = outermost: sees everything
     app.include_router(health.router, prefix="/api")
     app.include_router(videos.router, prefix="/api")
+    app.include_router(notes.router, prefix="/api")
     if settings.static_dir is not None:
         mount_spa(app, settings.static_dir)
     return app

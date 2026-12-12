@@ -3,6 +3,8 @@ import type { components } from "./schema";
 export type Health = components["schemas"]["Health"];
 export type Video = components["schemas"]["VideoResponse"];
 type VideoList = components["schemas"]["VideoList"];
+export type Note = components["schemas"]["NoteResponse"];
+type NoteList = components["schemas"]["NoteList"];
 
 /** An RFC 9457 Problem Details error returned by the API. */
 export class ApiError extends Error {
@@ -79,3 +81,35 @@ export const addVideo = (url: string): Promise<Video> =>
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ url, mode: "embed" }),
   });
+
+/** In US-5 order: general notes first, then by timestamp. */
+export const listNotes = async (videoId: string): Promise<Note[]> =>
+  (await request<NoteList>(`/videos/${encodeURIComponent(videoId)}/notes`)).items;
+
+/** `timestampSeconds: null` makes a general note. */
+export const addNote = (
+  videoId: string,
+  body: string,
+  timestampSeconds: number | null,
+): Promise<Note> =>
+  request<Note>(`/videos/${encodeURIComponent(videoId)}/notes`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ body, timestamp_seconds: timestampSeconds }),
+  });
+
+/** Only the fields given change; `timestamp_seconds: null` clears the timestamp. */
+export interface NoteChanges {
+  body?: string;
+  timestamp_seconds?: number | null;
+}
+
+export const editNote = (noteId: string, changes: NoteChanges): Promise<Note> =>
+  request<Note>(`/notes/${encodeURIComponent(noteId)}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(changes),
+  });
+
+export const deleteNote = (noteId: string): Promise<void> =>
+  request<undefined>(`/notes/${encodeURIComponent(noteId)}`, { method: "DELETE" });

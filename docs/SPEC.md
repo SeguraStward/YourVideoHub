@@ -69,10 +69,18 @@ Each story maps to a milestone (section 11). The acceptance criteria become test
 
 ### US-5 Timestamped notes (M4)
 - I can add a note while watching. It captures the current position by default, and I can clear the timestamp to make it a general note.
-- Notes are listed in timestamp order. General notes come first.
-- Clicking a note's timestamp seeks the player there.
-- Notes can be edited and deleted. Body: plain text, 1–10 000 characters.
-- Keyboard: `n` focuses the note box and pauses the player. `Esc` returns to the player.
+  - The position is captured when I start writing (the note box gets focus), not when I save. That is the moment I meant.
+  - A cleared timestamp can be set again to the current position. With no player on screen (the video ended or can't play), a new note is a general note.
+- Notes are listed in timestamp order. General notes come first. Notes at the same second keep the order they were written.
+- Clicking a note's timestamp seeks the player there and plays. If the player is gone (the *Finished* screen), a new one starts at that time.
+- Notes can be edited and deleted. Body: plain text, 1–10 000 characters, surrounding spaces trimmed, line breaks kept.
+  - Deleting asks for a second click to confirm.
+  - If a save fails, the text stays in the box and the reason is shown.
+- Keyboard:
+  - `n` focuses the note box and pauses the player. It is ignored while typing in a field or with Ctrl, Cmd or Alt held.
+  - `Esc` returns to the player, and resumes the video only if `n` paused it. In the edit box, `Esc` cancels the edit.
+  - `Ctrl+Enter` (or `Cmd+Enter`) saves the note. `Enter` starts a new line.
+  - Limitation: while focus is inside the YouTube player, the browser sends keys to YouTube's iframe, so `n` works again once you click on the page.
 
 ### US-6 Download a video (M5)
 - When adding, I can choose *Download*. The video is created at once with status `pending` and a *download job* is queued.
@@ -176,16 +184,16 @@ Invalid transitions raise a domain error. This state machine is the first thing 
 | GET | `/videos/{id}/stream` | Local file, supports `Range` | 200/206; 404; 416 |
 | GET | `/videos/{id}/thumbnail` | Local thumbnail | 200; 404 |
 | PUT | `/videos/{id}/progress` | `{position_seconds, duration_seconds}` | 204 |
-| GET | `/videos/{id}/notes` | List notes | 200 |
-| POST | `/videos/{id}/notes` | `{body, timestamp_seconds?}` | 201 |
-| PATCH | `/notes/{id}` | Edit | 200 |
-| DELETE | `/notes/{id}` | Delete | 204 |
+| GET | `/videos/{id}/notes` | List notes in US-5 order | 200; 404 |
+| POST | `/videos/{id}/notes` | `{body, timestamp_seconds?}` | 201; 404; 422 |
+| PATCH | `/notes/{id}` | Edit: only the fields sent change; `"timestamp_seconds": null` makes it a general note | 200; 404; 422 |
+| DELETE | `/notes/{id}` | Delete | 204; 404 |
 | GET | `/downloads` | List jobs (`?state=`) | 200 |
 | POST | `/downloads/{id}/cancel` | Cancel | 202 |
 | POST | `/downloads/{id}/retry` | Retry a failed job | 202 |
 | POST | `/session` / DELETE `/session` | Log in / out (only when a password is set) | 204 |
 
-- Errors use **RFC 9457 Problem Details** (`application/problem+json`) with a stable `code` field (`invalid_url`, `unsupported_provider`, `video_unavailable`, `duplicate_video`, `provider_unreachable`, `validation_error`, `database_unreachable`) that the UI switches on.
+- Errors use **RFC 9457 Problem Details** (`application/problem+json`) with a stable `code` field (`invalid_url`, `unsupported_provider`, `video_unavailable`, `duplicate_video`, `provider_unreachable`, `video_not_found`, `note_not_found`, `invalid_note`, `validation_error`, `database_unreachable`) that the UI switches on.
 - The OpenAPI schema produced by FastAPI is the contract. The frontend's TypeScript types are **generated** from it, and CI fails if they are stale.
 
 ### 6.4 Frontend routes

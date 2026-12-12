@@ -1,6 +1,6 @@
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
-import type { Video } from "../api/client";
+import type { Note, Video } from "../api/client";
 
 interface SavedProgress {
   videoId: string;
@@ -9,7 +9,11 @@ interface SavedProgress {
 }
 
 /** In-memory stand-in for the backend, reset after every test. */
-export const db: { videos: Video[]; saves: SavedProgress[] } = { videos: [], saves: [] };
+export const db: { videos: Video[]; saves: SavedProgress[]; notes: Note[] } = {
+  videos: [],
+  saves: [],
+  notes: [],
+};
 
 /** Mirrors the backend's US-4 rules (95 % completed; restart within the last 5 s). */
 export function makeProgress(
@@ -45,6 +49,39 @@ export function makeVideo(overrides: Partial<Video> = {}): Video {
     created_at: "2026-12-10T12:00:00Z",
     ...overrides,
   };
+}
+
+let nextNoteId = 1;
+let clock = Date.parse("2026-12-10T12:00:00Z");
+
+export function makeNote(overrides: Partial<Note> & Pick<Note, "video_id">): Note {
+  // Each note is written one second after the previous one, so "the order written" is stable.
+  const at = new Date((clock += 1000)).toISOString();
+  return {
+    id: `00000000-0000-4000-9000-${String(nextNoteId++).padStart(12, "0")}`,
+    body: "A note",
+    timestamp_seconds: null,
+    created_at: at,
+    updated_at: at,
+    ...overrides,
+  };
+}
+
+/** Mirrors the backend's US-5 order: general notes first, then by timestamp, ties as written. */
+const notesOf = (videoId: string) =>
+  db.notes
+    .filter((n) => n.video_id === videoId)
+    .sort(
+      (a, b) =>
+        Number(a.timestamp_seconds !== null) - Number(b.timestamp_seconds !== null) ||
+        (a.timestamp_seconds ?? 0) - (b.timestamp_seconds ?? 0) ||
+        a.created_at.localeCompare(b.created_at),
+    );
+
+/** Mirrors the backend's body rules: trimmed, 1–10 000 characters. */
+function cleanBody(body: string | null | undefined): string | undefined {
+  const trimmed = body?.trim() ?? "";
+  return trimmed.length >= 1 && trimmed.length <= 10_000 ? trimmed : undefined;
 }
 
 function problem(status: number, code: string, detail: string, extra: object = {}) {
@@ -91,6 +128,51 @@ export const handlers = [
     video.duration_seconds ??= body.duration_seconds;
     return new HttpResponse(null, { status: 204 });
   }),
+  http.get("/api/videos/:id/notes", ({ params }) => {
+    if (!db.videos.some((v) => v.id === params.id)) {
+      return problem(404, "video_not_found", "This video is not in your library.");
+    }
+    return HttpResponse.json({ items: notesOf(String(params.id)) });
+  }),
+  http.post("/api/videos/:id/notes", async ({ request, params }) => {
+    if (!db.videos.some((v) => v.id === params.id)) {
+      return problem(404, "video_not_found", "This video is not in your library.");
+    }
+    const input = (await request.json()) as { body: string; timestamp_seconds?: number | null };
+    const body = cleanBody(input.body);
+    if (body === undefined) return problem(422, "invalid_note", "A note cannot be empty.");
+    const note = makeNote({
+      video_id: String(params.id),
+      body,
+      timestamp_seconds: input.timestamp_seconds ?? null,
+    });
+    db.notes.push(note);
+    return HttpResponse.json(note, { status: 201 });
+  }),
+  http.patch("/api/notes/:id", async ({ request, params }) => {
+    const note = db.notes.find((n) => n.id === params.id);
+    if (!note) return problem(404, "note_not_found", "This note does not exist.");
+    const input = (await request.json()) as {
+      body?: string | null;
+      timestamp_seconds?: number | null;
+    };
+    if ("body" in input) {
+      const body = cleanBody(input.body);
+      if (body === undefined) return problem(422, "invalid_note", "A note cannot be empty.");
+      note.body = body;
+    }
+    if ("timestamp_seconds" in input) note.timestamp_seconds = input.timestamp_seconds ?? null;
+    note.updated_at = new Date((clock += 1000)).toISOString();
+    return HttpResponse.json(note);
+  }),
+  http.delete("/api/notes/:id", ({ params }) => {
+    const before = db.notes.length;
+    db.notes = db.notes.filter((n) => n.id !== params.id);
+    if (db.notes.length === before) {
+      return problem(404, "note_not_found", "This note does not exist.");
+    }
+    return new HttpResponse(null, { status: 204 });
+  }),
   http.post("/api/videos", async ({ request }) => {
     const { url } = (await request.json()) as { url: string };
     const match = /youtu\.be\/([\w-]{11})|[?&]v=([\w-]{11})/.exec(url);
@@ -113,4 +195,5 @@ export const server = setupServer(...handlers);
 export function resetDb() {
   db.videos = [];
   db.saves = [];
+  db.notes = [];
 }

@@ -18,6 +18,7 @@ export class FakePlayer implements Player {
     this.calls.push("pause");
   }
   seekTo(seconds: number) {
+    this.calls.push(`seek ${seconds}`);
     this.currentTime = seconds;
   }
   getCurrentTime() {
