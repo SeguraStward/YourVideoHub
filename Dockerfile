@@ -3,7 +3,7 @@
 # Base images are pinned by digest (immutable); Dependabot proposes digest updates.
 
 # ---- 0. uv binary (a stage, so Dependabot can track its version) ----------
-FROM ghcr.io/astral-sh/uv:0.13.14@sha256:c27ad011934a5ce853963fef628d402706dac38f6621bf9ccdae416e8fb225e8 AS uv
+FROM ghcr.io/astral-sh/uv:0.13.17@sha256:8378047194bd6f361220fb1a9af9cebb3f348ae967f2c7d5997d47fc3dd64fe9 AS uv
 
 # ---- 1. Build the frontend ------------------------------------------------
 # The output (HTML, CSS, JS) is the same for every CPU, so this stage runs once on the
