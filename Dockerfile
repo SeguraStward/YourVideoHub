@@ -18,7 +18,7 @@ COPY frontend/ ./
 RUN pnpm build
 
 # ---- 2. Install backend dependencies -------------------------------------
-FROM python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7 AS backend
+FROM python:3.13-slim@sha256:8ecf205d1da0963036b80808e1d91b2a92c6eb305ecf9e663b5b4934e33d0f1f AS backend
 COPY --from=uv /uv /bin/uv
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never
 WORKDIR /app
@@ -28,7 +28,7 @@ COPY backend/app ./app
 RUN uv sync --frozen --no-dev --no-editable
 
 # ---- 3. Runtime ----------------------------------------------------------
-FROM python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7 AS runtime
+FROM python:3.13-slim@sha256:8ecf205d1da0963036b80808e1d91b2a92c6eb305ecf9e663b5b4934e33d0f1f AS runtime
 LABEL org.opencontainers.image.source="https://github.com/SeguraStward/YourVideoHub" \
       org.opencontainers.image.description="Self-hosted, distraction-free video library" \
       org.opencontainers.image.licenses="MIT"
